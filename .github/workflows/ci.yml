@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inventario
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d inventario"
+          --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://app_rw:app_rw_ci@localhost:5432/inventario
+      DATABASE_ADMIN_URL: postgres://postgres:postgres@localhost:5432/inventario
+      COOKIE_SECURE: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build:contracts
+      - name: Migraciones y datos de prueba
+        run: pnpm db:migrate && pnpm db:seed
+      - name: Backend
+        run: pnpm --filter @ik/api build && pnpm --filter @ik/api test
+      - name: Integración de la API contra PostgreSQL
+        run: |
+          (cd apps/api && node dist/main.js > /tmp/api.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/api/health && break; sleep 1; done
+          IK_API_URL=http://localhost:3000 pnpm --filter @ik/api test
+      - name: Log de la API si algo falló
+        if: failure()
+        run: cat /tmp/api.log || true
+      - name: Frontend
+        run: pnpm --filter @ik/web build && pnpm --filter @ik/web test

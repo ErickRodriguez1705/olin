@@ -1,0 +1,78 @@
+# Producción: PostgreSQL + API + web (nginx) + Caddy (HTTPS).
+#   cp .env.example .env.prod   # y completa los valores de producción
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm \
+#     -e ADMIN_EMAIL=tu@correo.pe -e ADMIN_NAME="Tu nombre" migrate node apps/api/dist/scripts/bootstrap.js
+name: olin
+
+x-api-env: &api-env
+  NODE_ENV: production
+  PORT: 3000
+  DATABASE_URL: postgres://app_rw:${APP_DB_PASSWORD:?falta APP_DB_PASSWORD}@postgres:5432/inventario
+  DATABASE_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}@postgres:5432/inventario
+  WEB_ORIGIN: https://${DOMAIN:?falta DOMAIN}
+  COOKIE_SECURE: 'true'
+  TRUST_PROXY: uniquelocal
+  SESSION_ABSOLUTE_HOURS: ${SESSION_ABSOLUTE_HOURS:-8}
+  SESSION_IDLE_MINUTES: ${SESSION_IDLE_MINUTES:-30}
+  TZ_BUSINESS: America/Lima
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: inventario
+      TZ: America/Lima
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d inventario"]
+      interval: 5s
+      retries: 20
+    # Sin puerto publicado: solo la API llega a la base.
+
+  migrate:
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    image: olin-api
+    environment: *api-env
+    command: ["node", "apps/api/dist/scripts/migrate.js"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    image: olin-api
+    restart: unless-stopped
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: olin-web
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,14 @@
+{
+  "name": "inventario-kardex",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "build:contracts": "pnpm --filter @ik/contracts build",
+    "db:migrate": "pnpm --filter @ik/api db:migrate",
+    "db:seed": "pnpm --filter @ik/api db:seed",
+    "dev:api": "pnpm --filter @ik/api start:dev",
+    "dev:web": "pnpm --filter @ik/web start",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test"
+  }
+}

@@ -1,0 +1,26 @@
+/* Skeletons: mismo tamaño exacto que el contenido real, brillo muy sutil. */
+.sk {
+  display: block;
+  background-color: var(--skeleton-base);
+  background-image: linear-gradient(90deg, transparent 0, var(--skeleton-shine) 50%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  border-radius: var(--radius-sm);
+  animation: sk-shimmer 1.6s ease-in-out infinite;
+}
+
+.sk-circle {
+  border-radius: 50%;
+}
+
+@keyframes sk-shimmer {
+  0% { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+    background-image: none;
+  }
+}

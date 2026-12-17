@@ -1,0 +1,9 @@
+# HTTPS automático con Let's Encrypt para el dominio de DOMAIN.
+{$DOMAIN} {
+  encode zstd gzip
+  header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  reverse_proxy web:80 {
+    # Necesario para los eventos en vivo (SSE).
+    flush_interval -1
+  }
+}

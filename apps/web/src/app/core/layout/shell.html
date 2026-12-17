@@ -1,0 +1,59 @@
+<div class="layout">
+  <aside class="sidebar" aria-label="Navegación principal">
+    <div class="brand">
+      <img class="brand-mark" src="brand/mark-96.png" width="28" height="28" alt="" />
+      <span class="brand-text">
+        <span class="brand-name">Olin</span>
+        <span class="brand-sub">Gestión de inventario</span>
+      </span>
+    </div>
+
+    <nav class="nav">
+      @for (item of items(); track item.path) {
+        <a class="nav-item" [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+          <span>{{ item.label }}</span>
+          @if (item.path === '/alertas' && alerts.open()) {
+            <span class="nav-count" [attr.aria-label]="alerts.open() + ' sin reconocer'">{{ alerts.open() }}</span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="user-text">
+          <span class="user-name">{{ auth.user()?.fullName }}</span>
+          <span class="user-role">{{ auth.roleLabel() }}</span>
+        </span>
+      </div>
+      <div class="footer-actions">
+        <a class="btn btn-sm" routerLink="/cuenta/clave">Contraseña</a>
+        <button type="button" class="btn btn-sm logout" (click)="logout()" [disabled]="loggingOut()">Salir</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 class="page-title">{{ title() }}</h1>
+      <div class="topbar-right">
+        @if (auth.can('alert.view')) {
+          <a class="bell" routerLink="/alertas" [attr.aria-label]="alerts.open() ? 'Alertas: ' + alerts.open() + ' sin reconocer' : 'Alertas'">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a4 4 0 00-4 4v3l-1.5 3h11L14 10V7a4 4 0 00-4-4zM8.5 16a1.5 1.5 0 003 0" /></svg>
+            @if (alerts.open()) {
+              <span class="bell-count">{{ alerts.open() > 99 ? '99+' : alerts.open() }}</span>
+            }
+          </a>
+        }
+        <span class="live-dot" [class.on]="live.connected()" [attr.title]="live.connected() ? 'Actualización en vivo' : 'Actualización periódica'"></span>
+        <span class="warehouse">Almacén central</span>
+      </div>
+    </header>
+    <main class="content">
+      <router-outlet />
+    </main>
+    <ik-toasts />
+  </div>
+</div>
